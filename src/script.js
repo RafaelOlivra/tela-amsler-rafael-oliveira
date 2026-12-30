@@ -10,7 +10,147 @@ let eraseMode = false;
 let zoomLevel = 1;
 let rainMode = false;
 let rainInterval;
+let keyboardMoveInterval;
+let isKeyboardPaintDown = false;
+const keyboardModifierState = {
+  ctrlPressed: false,
+  shiftPressed: false,
+  altPressed: false,
+};
+const activeArrowKeys = new Set();
 const timeoutDuration = 60000;
+const arrowKeys = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
+
+/* ----------------------
+ * Keyboard Navigation
+ * ---------------------- */
+
+/**
+ * Returns grid dimensions and a static list of cells.
+ *
+ * @returns {{columns: number, rows: number, cells: HTMLElement[]}}
+ */
+function getGridMetrics() {
+  const grid = document.getElementById("grid");
+  const columns = parseInt(getComputedStyle(grid).gridTemplateColumns.split(" ").length);
+  const rows = parseInt(getComputedStyle(grid).gridTemplateRows.split(" ").length);
+  const cells = Array.from(grid.children);
+
+  return { columns, rows, cells };
+}
+
+/**
+ * Sets the current keyboard hover cell.
+ *
+ * @param {HTMLElement} targetCell - The cell to highlight as keyboard hover.
+ */
+function setKeyboardHoverCell(targetCell) {
+  if (!targetCell) return;
+
+  const currentKeyboardHover = document.querySelector(".grid-cell.keyboard-hover");
+  if (currentKeyboardHover) {
+    currentKeyboardHover.classList.remove("keyboard-hover");
+  }
+
+  targetCell.classList.add("keyboard-hover");
+}
+
+/**
+ * Ensures a keyboard hover cell exists after grid redraws.
+ */
+function ensureKeyboardHoverCell() {
+  const existing = document.querySelector(".grid-cell.keyboard-hover");
+  if (existing) return;
+
+  const centerCell = document.querySelector(".center-dot");
+  if (centerCell) {
+    centerCell.classList.add("keyboard-hover");
+    return;
+  }
+
+  const firstCell = document.querySelector(".grid-cell");
+  if (firstCell) {
+    firstCell.classList.add("keyboard-hover");
+  }
+}
+
+/**
+ * Returns the current keyboard-hover target.
+ *
+ * @returns {HTMLElement|null}
+ */
+function getKeyboardHoverCell() {
+  return document.querySelector(".grid-cell.keyboard-hover") || document.querySelector(".center-dot") || null;
+}
+
+/**
+ * Computes movement delta from currently pressed arrow keys.
+ *
+ * @returns {{dx: number, dy: number}}
+ */
+function getArrowMovementDelta() {
+  const dx = (activeArrowKeys.has("ArrowRight") ? 1 : 0) - (activeArrowKeys.has("ArrowLeft") ? 1 : 0);
+  const dy = (activeArrowKeys.has("ArrowDown") ? 1 : 0) - (activeArrowKeys.has("ArrowUp") ? 1 : 0);
+
+  return { dx, dy };
+}
+
+/**
+ * Moves keyboard hover by one step and clamps at grid bounds.
+ *
+ * @param {number} dx - Horizontal delta (-1, 0, 1).
+ * @param {number} dy - Vertical delta (-1, 0, 1).
+ */
+function moveKeyboardHover(dx, dy) {
+  if (dx === 0 && dy === 0) return;
+
+  const { columns, rows, cells } = getGridMetrics();
+  if (!columns || !rows || cells.length === 0) return;
+
+  const currentCell = getKeyboardHoverCell() || cells[0];
+
+  const currentIndex = cells.indexOf(currentCell);
+  if (currentIndex === -1) return;
+
+  const currentCol = currentIndex % columns;
+  const currentRow = Math.floor(currentIndex / columns);
+
+  const nextCol = Math.max(0, Math.min(columns - 1, currentCol + dx));
+  const nextRow = Math.max(0, Math.min(rows - 1, currentRow + dy));
+  const nextIndex = nextRow * columns + nextCol;
+
+  setKeyboardHoverCell(cells[nextIndex]);
+}
+
+/**
+ * Starts continuous keyboard hover movement while arrows are held.
+ */
+function startKeyboardMoveLoop() {
+  if (keyboardMoveInterval) return;
+
+  keyboardMoveInterval = setInterval(() => {
+    const { dx, dy } = getArrowMovementDelta();
+    if (dx === 0 && dy === 0) {
+      clearInterval(keyboardMoveInterval);
+      keyboardMoveInterval = null;
+      return;
+    }
+
+    moveKeyboardHover(dx, dy);
+
+    if (isKeyboardPaintDown) {
+      paintKeyboardHoverCell(getPaintOptionsFromKeyboardState());
+    }
+  }, 70);
+}
+
+/**
+ * Stops continuous keyboard hover movement.
+ */
+function stopKeyboardMoveLoop() {
+  clearInterval(keyboardMoveInterval);
+  keyboardMoveInterval = null;
+}
 
 /* ----------------------
  * Grid Drawing
@@ -71,21 +211,7 @@ function drawGrid() {
       }
     }
 
-    cell.addEventListener("mousedown", (e) => {
-      e.preventDefault();
-      isMouseDown = true;
-      eraseMode = e.button === 2; // Right-click for erase
-      paintCell(cell, e.ctrlKey, e.shiftKey, e.altKey); // Pass ctrlKey, shiftKey, and altKey
-    });
-
-    cell.addEventListener("mouseover", (e) => {
-      if (isMouseDown) paintCell(cell, e.ctrlKey, e.shiftKey, e.altKey); // Pass ctrlKey, shiftKey, and altKey
-    });
-
-    cell.addEventListener("touchstart", (e) => {
-      e.preventDefault();
-      paintCell(cell, e.ctrlKey, e.shiftKey, e.altKey); // Pass ctrlKey, shiftKey, and altKey
-    });
+    bindGridCellInteractions(cell);
 
     grid.appendChild(cell);
   }
@@ -101,6 +227,8 @@ function drawGrid() {
   if (grid.children[currentCenterDotIndex]) {
     grid.children[currentCenterDotIndex].classList.add("center-dot");
   }
+
+  ensureKeyboardHoverCell();
 }
 
 /**
@@ -123,21 +251,7 @@ function drawGridFixed(columns, rows) {
     const cell = document.createElement("div");
     cell.className = "grid-cell";
 
-    cell.addEventListener("mousedown", (e) => {
-      e.preventDefault();
-      isMouseDown = true;
-      eraseMode = e.button === 2;
-      paintCell(cell, e.ctrlKey, e.shiftKey, e.altKey); // Pass ctrlKey, shiftKey, and altKey
-    });
-
-    cell.addEventListener("mouseover", (e) => {
-      if (isMouseDown) paintCell(cell, e.ctrlKey, e.shiftKey, e.altKey); // Pass ctrlKey, shiftKey, and altKey
-    });
-
-    cell.addEventListener("touchstart", (e) => {
-      e.preventDefault();
-      paintCell(cell, e.ctrlKey, e.shiftKey, e.altKey); // Pass ctrlKey, shiftKey, and altKey
-    });
+    bindGridCellInteractions(cell);
 
     grid.appendChild(cell);
   }
@@ -149,6 +263,8 @@ function drawGridFixed(columns, rows) {
   if (grid.children[centerIndex]) {
     grid.children[centerIndex].classList.add("center-dot");
   }
+
+  ensureKeyboardHoverCell();
 }
 
 /**
@@ -251,6 +367,59 @@ function clearCellColor(cell) {
   cell.classList.remove("colored", "colored-green");
 }
 
+/**
+ * Converts event modifier keys to paint options.
+ *
+ * @param {KeyboardEvent|MouseEvent|TouchEvent} event - Source event.
+ * @param {boolean} erase - Whether erase mode is enabled.
+ * @returns {{ctrlPressed: boolean, shiftPressed: boolean, altPressed: boolean, erase: boolean}}
+ */
+function getPaintOptionsFromInput(event, erase = false) {
+  return {
+    ctrlPressed: Boolean(event.ctrlKey),
+    shiftPressed: Boolean(event.shiftKey),
+    altPressed: Boolean(event.altKey),
+    erase,
+  };
+}
+
+/**
+ * Syncs keyboard modifier state from an event.
+ *
+ * @param {KeyboardEvent} event - Keyboard event with modifier flags.
+ */
+function syncKeyboardModifierState(event) {
+  keyboardModifierState.ctrlPressed = Boolean(event.ctrlKey);
+  keyboardModifierState.shiftPressed = Boolean(event.shiftKey);
+  keyboardModifierState.altPressed = Boolean(event.altKey);
+}
+
+/**
+ * Returns paint options from currently held keyboard modifiers.
+ *
+ * @returns {{ctrlPressed: boolean, shiftPressed: boolean, altPressed: boolean, erase: boolean}}
+ */
+function getPaintOptionsFromKeyboardState() {
+  return {
+    ctrlPressed: keyboardModifierState.ctrlPressed,
+    shiftPressed: keyboardModifierState.shiftPressed,
+    altPressed: keyboardModifierState.altPressed,
+    erase: false,
+  };
+}
+
+/**
+ * Clears all drawn and blinking cells.
+ */
+function clearPaintedCells() {
+  document
+    .querySelectorAll(".grid-cell.colored, .grid-cell.colored-green, .grid-cell.blink-animation")
+    .forEach((cell) => {
+      clearCellColor(cell);
+      cell.classList.remove("blink-animation");
+    });
+}
+
 /* ----------------------
  * Grid Interactions
  * ---------------------- */
@@ -259,10 +428,11 @@ function clearCellColor(cell) {
  * Paints a cell based on the current mode (coloring, blinking, erasing).
  *
  * @param {HTMLElement} cell - The grid cell to paint.
- * @param {boolean} ctrlPressed - Whether the Ctrl key is pressed.
- * @param {boolean} shiftPressed - Whether the Shift key is pressed.
+ * @param {{ctrlPressed?: boolean, shiftPressed?: boolean, altPressed?: boolean, erase?: boolean}} paintOptions
  */
-function paintCell(cell, ctrlPressed, shiftPressed, altPressed = false) {
+function paintCell(cell, paintOptions = {}) {
+  const { ctrlPressed = false, shiftPressed = false, altPressed = false, erase = false } = paintOptions;
+
   if (ctrlPressed) {
     moveCenterDot(cell);
   } else if (shiftPressed && altPressed) {
@@ -270,7 +440,7 @@ function paintCell(cell, ctrlPressed, shiftPressed, altPressed = false) {
     cell.classList.toggle("blink-animation");
   } else if (shiftPressed) {
     cell.classList.toggle("blink-animation");
-  } else if (eraseMode) {
+  } else if (erase) {
     clearCellColor(cell);
     cell.classList.remove("blink-animation"); // Stop blinking when erased
   } else if (altPressed) {
@@ -278,6 +448,41 @@ function paintCell(cell, ctrlPressed, shiftPressed, altPressed = false) {
   } else {
     setCellColorMode(cell, "red");
   }
+}
+
+/**
+ * Paints the currently keyboard-hovered cell.
+ *
+ * @param {{ctrlPressed?: boolean, shiftPressed?: boolean, altPressed?: boolean, erase?: boolean}} paintOptions
+ */
+function paintKeyboardHoverCell(paintOptions = {}) {
+  const cell = getKeyboardHoverCell();
+  if (!cell) return;
+  paintCell(cell, paintOptions);
+}
+
+/**
+ * Binds pointer and touch interaction handlers to one grid cell.
+ *
+ * @param {HTMLElement} cell - The grid cell to bind interactions for.
+ */
+function bindGridCellInteractions(cell) {
+  cell.addEventListener("mousedown", (event) => {
+    event.preventDefault();
+    isMouseDown = true;
+    eraseMode = event.button === 2; // Right-click for erase
+    paintCell(cell, getPaintOptionsFromInput(event, eraseMode));
+  });
+
+  cell.addEventListener("mouseover", (event) => {
+    if (!isMouseDown) return;
+    paintCell(cell, getPaintOptionsFromInput(event, eraseMode));
+  });
+
+  cell.addEventListener("touchstart", (event) => {
+    event.preventDefault();
+    paintCell(cell, getPaintOptionsFromInput(event, false));
+  });
 }
 
 /**
@@ -933,6 +1138,32 @@ window.addEventListener("load", () => {
 
   // Handle keyboard shortcuts
   window.addEventListener("keydown", (e) => {
+    syncKeyboardModifierState(e);
+
+    if (arrowKeys.has(e.key)) {
+      e.preventDefault();
+
+      if (!activeArrowKeys.has(e.key)) {
+        activeArrowKeys.add(e.key);
+        const { dx, dy } = getArrowMovementDelta();
+        moveKeyboardHover(dx, dy);
+
+        if (isKeyboardPaintDown) {
+          paintKeyboardHoverCell(getPaintOptionsFromKeyboardState());
+        }
+      }
+
+      startKeyboardMoveLoop();
+      return;
+    }
+
+    if (e.code === "Space") {
+      e.preventDefault();
+      isKeyboardPaintDown = true;
+      paintKeyboardHoverCell(getPaintOptionsFromKeyboardState());
+      return;
+    }
+
     if (e.ctrlKey) {
       // Invert colors
       if (e.key.toLowerCase() === "i") {
@@ -967,15 +1198,37 @@ window.addEventListener("load", () => {
         e.preventDefault();
         resetGrid();
       }
-    } else if (e.code === "Space") {
+    } else if (e.key === "Enter") {
       e.preventDefault();
-      document
-        .querySelectorAll(".grid-cell.colored, .grid-cell.colored-green, .grid-cell.blink-animation") // Clear blinking cells too
-        .forEach((cell) => {
-          clearCellColor(cell);
-          cell.classList.remove("blink-animation");
-        });
+      paintKeyboardHoverCell(getPaintOptionsFromInput(e, false));
+    } else if (e.key.toLowerCase() === "backspace") {
+      e.preventDefault();
+      clearPaintedCells();
     }
+  });
+
+  window.addEventListener("keyup", (e) => {
+    syncKeyboardModifierState(e);
+
+    if (e.code === "Space") {
+      isKeyboardPaintDown = false;
+    }
+
+    if (!arrowKeys.has(e.key)) return;
+
+    activeArrowKeys.delete(e.key);
+    if (activeArrowKeys.size === 0) {
+      stopKeyboardMoveLoop();
+    }
+  });
+
+  window.addEventListener("blur", () => {
+    isKeyboardPaintDown = false;
+    keyboardModifierState.ctrlPressed = false;
+    keyboardModifierState.shiftPressed = false;
+    keyboardModifierState.altPressed = false;
+    activeArrowKeys.clear();
+    stopKeyboardMoveLoop();
   });
 
   // Load grid data from URL parameters or draw default grid
