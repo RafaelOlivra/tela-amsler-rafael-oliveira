@@ -3,12 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    
+
     <title>{{TITLE}}</title>
     <meta name="description" content="{{DESCRIPTION}}" />
 
     <meta property="og:title" content="{{TITLE}}" />
     <meta property="og:description" content="{{DESCRIPTION}}" />
+
     <meta property="og:image" content="{{SOCIAL_IMAGE_URL}}" />
 
     <link rel="shortcut icon" href="{{FAVICON_URL}}" />
@@ -22,112 +23,212 @@
 
   <body>
     <div id="controls">
-      <button class="menu-button" title="Menu">
-        ☰
-        <span class="label">__('Menu')</span>
+      <div class="menu">
+        <button
+          class="menu-button"
+          type="button"
+          title="Menu"
+          aria-haspopup="true"
+          aria-expanded="false"
+          aria-controls="menu-dropdown"
+        >
+          <svg class="icon icon-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+          <span class="label">__('Menu')</span>
+        </button>
 
-        <ul class="dropdown">
+        <ul class="dropdown" id="menu-dropdown" role="menu">
+          <li class="menu-section" aria-hidden="true">__('Visualização')</li>
           <li>
-            <a href="#" onclick="adjustZoom(0.1)" title="Aumentar zoom (Ctrl + +)">
-              <i>➕</i>
+            <a href="#" onclick="adjustZoom(0.1); return false" title="Aumentar zoom (Ctrl + +)" role="menuitem">
+              <span class="icon-chip">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m21 21-4.3-4.3M11 8v6M8 11h6" />
+                </svg>
+              </span>
               __('Aumentar zoom')
-              <span>(Ctrl + +)</span>
+              <kbd>Ctrl + +</kbd>
             </a>
           </li>
           <li>
-            <a href="#" onclick="adjustZoom(-0.1)" title="Diminuir zoom (Ctrl + -)">
-              <i>➖</i>
+            <a href="#" onclick="adjustZoom(-0.1); return false" title="Diminuir zoom (Ctrl + -)" role="menuitem">
+              <span class="icon-chip">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m21 21-4.3-4.3M8 11h6" />
+                </svg>
+              </span>
               __('Diminuir zoom')
-              <span>(Ctrl + -)</span>
+              <kbd>Ctrl + -</kbd>
             </a>
           </li>
           <li>
-            <a href="#" onclick="toggleTheme()" title="Alternar Tema (Ctrl + I)">
-              <i>🌗</i>
+            <a href="#" onclick="toggleTheme(); return false" title="Alternar Tema (Ctrl + I)" role="menuitem">
+              <span class="icon-chip">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                </svg>
+              </span>
               __('Alternar Tema')
-              <span>(Ctrl + I)</span>
+              <kbd>Ctrl + I</kbd>
             </a>
           </li>
           <li>
-            <a href="#" onclick="toggleGridOrientation()" title="Mudar orientação da grade (Ctrl + O)">
-              <i>🔄</i>
+            <a href="#" onclick="toggleGridOrientation(); return false" title="Mudar orientação da grade (Ctrl + O)" role="menuitem">
+              <span class="icon-chip">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6" />
+                </svg>
+              </span>
               __('Mudar Grade')
-              <span>(Ctrl + O)</span>
+              <kbd>Ctrl + O</kbd>
             </a>
           </li>
           <li>
-            <a href="#" onclick="toggleRainMode()" title="Ativar/Desativar Modo Chuva (Ctrl + R)" class="rain-toggle">
-              <i>🌧️</i>
+            <a href="#" onclick="toggleRainMode(); return false" title="Ativar/Desativar Modo Chuva (Ctrl + R)" class="rain-toggle" role="menuitem">
+              <span class="icon-chip">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.24M8 19v1M12 18v1M16 19v1" />
+                </svg>
+              </span>
               __('Modo Chuva')
-              <span>(Ctrl + R)</span>
+              <kbd>Ctrl + R</kbd>
             </a>
           </li>
           <li>
-            <a href="#" onclick="toggleFullscreen()" title="Alternar tela cheia (F11)">
-              <i>↕️</i>
+            <a href="#" onclick="toggleFullscreen(); return false" title="Alternar tela cheia (F11)" role="menuitem">
+              <span class="icon-chip">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+                </svg>
+              </span>
               __('Tela Cheia')
-              <span>(F11)</span>
+              <kbd>F11</kbd>
             </a>
           </li>
 
+          <li class="menu-section" aria-hidden="true">__('Ações')</li>
           <li>
-            <a href="#" onclick="copyShareLink()" title="Compartilhar grade (Ctrl + S)">
-              <i>🔗</i>
+            <a href="#" onclick="copyShareLink(); return false" title="Compartilhar grade (Ctrl + S)" role="menuitem">
+              <span class="icon-chip">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                </svg>
+              </span>
               __('Compartilhar')
-              <span>(Ctrl + S)</span>
+              <kbd>Ctrl + S</kbd>
             </a>
           </li>
           <li>
-            <a href="#" onclick="resetGrid()" title="Resetar grade (Ctrl + Backspace)">
-              <i>🗑️</i>
+            <a href="#" onclick="resetGrid(); return false" title="Resetar grade (Ctrl + Backspace)" class="danger" role="menuitem">
+              <span class="icon-chip">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                </svg>
+              </span>
               __('Resetar')
-              <span>(Ctrl + Backspace)</span>
+              <kbd>Ctrl + ⌫</kbd>
             </a>
           </li>
-          <li class="spaced">
-            <div href="#" title="">
-              <i>🖌️</i>
+
+          <li class="menu-section" aria-hidden="true">__('Cores')</li>
+          <li class="color-item">
+            <div title="">
+              <span class="icon-chip">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z" />
+                </svg>
+              </span>
               __('Cor do fundo:')
               <div class="color-row">
-                <span
+                <button
+                  type="button"
                   class="color-box reset"
                   style="background-color: var(--cell-color-initial)"
                   onclick="applyCellColor()"
-                ></span>
-                <span
+                  title="Padrão"
+                  aria-label="Cor do fundo padrão"
+                ></button>
+                <button
+                  type="button"
                   class="color-box"
                   style="background-color: var(--cell-color-inverse)"
                   onclick="applyCellColor('var(--cell-color-inverse)')"
-                ></span>
-                <span class="color-box" style="background-color: blue" onclick="applyCellColor('blue')"></span>
-                <span class="color-box" style="background-color: red" onclick="applyCellColor('red')"></span>
+                  title="Invertida"
+                  aria-label="Cor do fundo invertida"
+                ></button>
+                <button
+                  type="button"
+                  class="color-box"
+                  style="background-color: blue"
+                  onclick="applyCellColor('blue')"
+                  title="Azul"
+                  aria-label="Cor do fundo azul"
+                ></button>
+                <button
+                  type="button"
+                  class="color-box"
+                  style="background-color: red"
+                  onclick="applyCellColor('red')"
+                  title="Vermelho"
+                  aria-label="Cor do fundo vermelha"
+                ></button>
               </div>
             </div>
           </li>
-          <li>
-            <div href="#" title="">
-              <i>🖌️</i>
+          <li class="color-item">
+            <div title="">
+              <span class="icon-chip">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <path d="M3 9h18M3 15h18M9 3v18M15 3v18" />
+                </svg>
+              </span>
               __('Cor da grade:')
               <div class="color-row">
-                <span
+                <button
+                  type="button"
                   class="color-box reset"
                   style="background-color: var(--line-color-initial)"
                   onclick="applyLineColor()"
-                ></span>
-                <span
+                  title="Padrão"
+                  aria-label="Cor da grade padrão"
+                ></button>
+                <button
+                  type="button"
                   class="color-box"
                   style="background-color: var(--line-color-inverse)"
                   onclick="applyLineColor('var(--line-color-inverse)')"
-                ></span>
-                <span class="color-box" style="background-color: blue" onclick="applyLineColor('blue')"></span>
-                <span class="color-box" style="background-color: red" onclick="applyLineColor('red')"></span>
+                  title="Invertida"
+                  aria-label="Cor da grade invertida"
+                ></button>
+                <button
+                  type="button"
+                  class="color-box"
+                  style="background-color: blue"
+                  onclick="applyLineColor('blue')"
+                  title="Azul"
+                  aria-label="Cor da grade azul"
+                ></button>
+                <button
+                  type="button"
+                  class="color-box"
+                  style="background-color: red"
+                  onclick="applyLineColor('red')"
+                  title="Vermelho"
+                  aria-label="Cor da grade vermelha"
+                ></button>
               </div>
             </div>
           </li>
           {{MENU_EXTRA_ITEMS}}
         </ul>
-      </button>
+      </div>
     </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <div class="grid-wrapper" id="wrapper">
       <div class="grid-container" id="grid"></div>

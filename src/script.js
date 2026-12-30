@@ -686,20 +686,6 @@ function base64UrlDecode(str) {
 }
 
 /**
- * Toggles a class on an element.
- * It checks if the element has the specified class and adds or removes it accordingly.
- * @param {HTMLElement} element - The element to toggle the class on.
- * @param {string} className - The class name to toggle.
- */
-function toggleClass(element, className) {
-  if (element.classList.contains(className)) {
-    element.classList.remove(className);
-  } else {
-    element.classList.add(className);
-  }
-}
-
-/**
  * Starts the rain mode animation.
  * It creates a rain effect by randomly dropping colored cells down the grid.
  * Each drop has a tail length, and the cells blink as they fall.
@@ -825,7 +811,7 @@ function toggleFullscreen() {
  */
 function copyShareLink() {
   if (rainMode) {
-    alert("Disable Rain Mode to share.");
+    showToast("Disable Rain Mode to share.");
     return;
   }
 
@@ -837,23 +823,60 @@ function copyShareLink() {
   url.hash = ""; // Clear the hash
   url.searchParams.set("data", dataStr);
   navigator.clipboard.writeText(url.toString());
-  alert("Link copiado!");
+  showToast("Link copiado!");
+}
+
+let toastTimeout;
+
+/**
+ * Shows a transient toast message at the bottom of the screen.
+ *
+ * @param {string} message - The message to display.
+ */
+function showToast(message) {
+  const toast = document.getElementById("toast");
+  if (!toast) {
+    alert(message);
+    return;
+  }
+
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => toast.classList.remove("show"), 2600);
 }
 
 /**
- * Handles clicks on the dropdown menu.
- * It toggles the "active" class on the dropdown menu to show or hide it.
- * It also prevents the click from propagating to the document, which would close the menu.
+ * Toggles a menu open or closed, keeping aria-expanded in sync.
+ *
+ * @param {HTMLElement} menu - The .menu wrapper element.
+ * @param {boolean} [force] - Optional explicit state; omit to toggle.
+ */
+function setMenuOpen(menu, force) {
+  const button = menu.querySelector(".menu-button");
+  const open = force !== undefined ? force : !menu.classList.contains("open");
+  menu.classList.toggle("open", open);
+  if (button) button.setAttribute("aria-expanded", String(open));
+}
+
+/**
+ * Closes every open menu on the page.
+ */
+function closeAllMenus() {
+  document.querySelectorAll(".menu.open").forEach((menu) => setMenuOpen(menu, false));
+}
+
+/**
+ * Handles clicks on the menu button.
+ * It toggles the menu open/closed and prevents the click from
+ * propagating to the document, which would close the menu.
  *
  * @param {Event} event - The click event.
- * @param {HTMLElement} dropdownToggle - The dropdown element that was clicked.
+ * @param {HTMLElement} menu - The .menu wrapper element.
  */
-function handleDropdownClick(event, dropdownToggle) {
+function handleDropdownClick(event, menu) {
   event.stopPropagation(); // Prevent the click from propagating to the document
-  // Toggle only if the clicked target is the dropdown toggle
-  if (event.target === dropdownToggle) {
-    toggleClass(dropdownToggle, "active");
-  }
+  setMenuOpen(menu);
 }
 
 /* ----------------------
@@ -861,28 +884,27 @@ function handleDropdownClick(event, dropdownToggle) {
  * ---------------------- */
 
 window.addEventListener("load", () => {
-  // Handle dropdown menu clicks
-  document.querySelectorAll("button:has(.dropdown)").forEach((button) => {
-    button.addEventListener("click", (event) => handleDropdownClick(event, button));
+  // Handle menu button clicks
+  document.querySelectorAll(".menu").forEach((menu) => {
+    const button = menu.querySelector(".menu-button");
+    if (button) {
+      button.addEventListener("click", (event) => handleDropdownClick(event, menu));
+    }
   });
 
-  // Close dropdown when clicking outside
+  // Close menu when clicking outside
   document.addEventListener("click", (event) => {
-    const dropdowns = document.querySelectorAll("button:has(.dropdown)");
-    dropdowns.forEach((dropdown) => {
-      if (!dropdown.contains(event.target)) {
-        dropdown.classList.remove("active");
+    document.querySelectorAll(".menu").forEach((menu) => {
+      if (!menu.contains(event.target)) {
+        setMenuOpen(menu, false);
       }
     });
   });
 
-  // Close dropdown when pressing Escape
+  // Close menu when pressing Escape
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
-      const dropdowns = document.querySelectorAll("button:has(.dropdown)");
-      dropdowns.forEach((dropdown) => {
-        dropdown.classList.remove("active");
-      });
+      closeAllMenus();
     }
   });
 
